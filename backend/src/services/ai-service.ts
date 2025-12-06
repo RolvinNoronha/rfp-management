@@ -50,7 +50,7 @@ Extract:
 - A clear title for the RFP
 - A detailed description
 - Total budget (if mentioned, as a number)
-- Delivery deadline (if mentioned, as ISO date string or relative time like "30 days")
+- Delivery deadline (if mentioned, as ISO date string. Ex. if mentioned 30 days, add 30 days to the current day and provide the ISO date string)
 - Payment terms (if mentioned)
 - Warranty requirements (if mentioned)
 - List of items with: item name, quantity, and specifications

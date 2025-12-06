@@ -1,6 +1,25 @@
 import { useEffect, useState } from "react";
-import { getAllVendors, createVendor, deleteVendor } from "../api/client";
+import { Plus, Loader2, Mail, Phone, User, Trash2 } from "lucide-react";
 import type { Vendor } from "../types";
+import { Button } from "../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
+import APIClient from "@/api/client";
 
 export default function VendorList() {
   const [vendors, setVendors] = useState<Vendor[]>([]);
@@ -19,7 +38,7 @@ export default function VendorList() {
 
   const loadVendors = async () => {
     try {
-      const data = await getAllVendors();
+      const data = await APIClient.getAllVendors();
       setVendors(data);
     } catch (error) {
       console.error("Failed to load vendors:", error);
@@ -31,7 +50,7 @@ export default function VendorList() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await createVendor(form);
+      await APIClient.createVendor(form);
       setForm({ name: "", email: "", contactPerson: "", phone: "" });
       setShowForm(false);
       loadVendors();
@@ -44,7 +63,7 @@ export default function VendorList() {
   const handleDelete = async (id: number) => {
     if (!confirm("Are you sure you want to delete this vendor?")) return;
     try {
-      await deleteVendor(id);
+      await APIClient.deleteVendor(id);
       loadVendors();
     } catch (error) {
       console.error("Failed to delete vendor:", error);
@@ -53,171 +72,149 @@ export default function VendorList() {
   };
 
   if (loading) {
-    return <div style={{ padding: "20px" }}>Loading...</div>;
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
   return (
-    <div style={{ padding: "20px", maxWidth: "1200px", margin: "0 auto" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "20px",
-        }}
-      >
-        <h1>Vendors</h1>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          style={{
-            padding: "10px 20px",
-            backgroundColor: "#007bff",
-            color: "white",
-            border: "none",
-            borderRadius: "4px",
-            cursor: "pointer",
-          }}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+            Vendors
+          </h1>
+          <p className="text-gray-600 mt-1">Manage your vendor contacts</p>
+        </div>
+        <Button
+          onClick={() => setShowForm(true)}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
         >
-          {showForm ? "Cancel" : "Add Vendor"}
-        </button>
+          <Plus className="mr-2 h-4 w-4" />
+          Add Vendor
+        </Button>
       </div>
 
-      {showForm && (
-        <div
-          style={{
-            marginBottom: "30px",
-            padding: "20px",
-            border: "1px solid #ddd",
-            borderRadius: "8px",
-          }}
-        >
-          <h3>Add New Vendor</h3>
+      <Dialog open={showForm} onOpenChange={setShowForm}>
+        <DialogContent className="sm:max-w-[425px]">
+          <DialogHeader>
+            <DialogTitle>Add New Vendor</DialogTitle>
+            <DialogDescription>
+              Add a new vendor to your contact list.
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={handleSubmit}>
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", marginBottom: "5px" }}>
-                Name *
-              </label>
-              <input
-                type="text"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
-                style={{
-                  width: "100%",
-                  padding: "8px",
-                  borderRadius: "4px",
-                  border: "1px solid #ddd",
-                }}
-              />
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="name">Name *</Label>
+                <Input
+                  id="name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="email">Email *</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="contactPerson">Contact Person</Label>
+                <Input
+                  id="contactPerson"
+                  value={form.contactPerson}
+                  onChange={(e) =>
+                    setForm({ ...form, contactPerson: e.target.value })
+                  }
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="phone">Phone</Label>
+                <Input
+                  id="phone"
+                  type="tel"
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                />
+              </div>
             </div>
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", marginBottom: "5px" }}>
-                Email *
-              </label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                required
-                style={{
-                  width: "100%",
-                  padding: "8px",
-                  borderRadius: "4px",
-                  border: "1px solid #ddd",
-                }}
-              />
-            </div>
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", marginBottom: "5px" }}>
-                Contact Person
-              </label>
-              <input
-                type="text"
-                value={form.contactPerson}
-                onChange={(e) =>
-                  setForm({ ...form, contactPerson: e.target.value })
-                }
-                style={{
-                  width: "100%",
-                  padding: "8px",
-                  borderRadius: "4px",
-                  border: "1px solid #ddd",
-                }}
-              />
-            </div>
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", marginBottom: "5px" }}>
-                Phone
-              </label>
-              <input
-                type="tel"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                style={{
-                  width: "100%",
-                  padding: "8px",
-                  borderRadius: "4px",
-                  border: "1px solid #ddd",
-                }}
-              />
-            </div>
-            <button
-              type="submit"
-              style={{
-                padding: "10px 20px",
-                backgroundColor: "#28a745",
-                color: "white",
-                border: "none",
-                borderRadius: "4px",
-                cursor: "pointer",
-              }}
-            >
-              Add Vendor
-            </button>
+            <DialogFooter>
+              <Button type="submit">
+                <Plus className="mr-2 h-4 w-4" />
+                Add Vendor
+              </Button>
+            </DialogFooter>
           </form>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {vendors.length === 0 ? (
-        <p>No vendors yet. Add your first one!</p>
-      ) : (
-        <div style={{ display: "grid", gap: "15px" }}>
-          {vendors.map((vendor) => (
-            <div
-              key={vendor.id}
-              style={{
-                padding: "20px",
-                border: "1px solid #ddd",
-                borderRadius: "8px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <div>
-                <h3 style={{ margin: "0 0 10px 0" }}>{vendor.name}</h3>
-                <div style={{ color: "#666" }}>
-                  <div>Email: {vendor.email}</div>
-                  {vendor.contactPerson && (
-                    <div>Contact: {vendor.contactPerson}</div>
-                  )}
-                  {vendor.phone && <div>Phone: {vendor.phone}</div>}
-                </div>
-              </div>
-              <button
-                onClick={() => handleDelete(vendor.id)}
-                style={{
-                  padding: "8px 16px",
-                  backgroundColor: "#dc3545",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "4px",
-                  cursor: "pointer",
-                }}
-              >
-                Delete
-              </button>
+        <Card className="bg-white shadow-sm">
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <div className="rounded-full bg-blue-50 p-4 mb-4">
+              <User className="h-8 w-8 text-blue-600" />
             </div>
+            <CardTitle className="mb-2 text-gray-900">No vendors yet</CardTitle>
+            <CardDescription className="mb-4 text-gray-600">
+              Get started by adding your first vendor
+            </CardDescription>
+            <Button
+              onClick={() => setShowForm(true)}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add Vendor
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {vendors.map((vendor) => (
+            <Card
+              key={vendor.id}
+              className="relative bg-white hover:shadow-lg transition-shadow"
+            >
+              <CardHeader>
+                <CardTitle className="text-xl">{vendor.name}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Mail className="h-4 w-4" />
+                  <span>{vendor.email}</span>
+                </div>
+                {vendor.contactPerson && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <User className="h-4 w-4" />
+                    <span>{vendor.contactPerson}</span>
+                  </div>
+                )}
+                {vendor.phone && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Phone className="h-4 w-4" />
+                    <span>{vendor.phone}</span>
+                  </div>
+                )}
+                <div className="pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleDelete(vendor.id)}
+                    className="w-full text-red-600 hover:bg-red-50 hover:text-red-700 border-red-200"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           ))}
         </div>
       )}

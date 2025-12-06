@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { db } from "../db/index.js";
 import { vendors } from "../db/schema.js";
 import { eq } from "drizzle-orm";
+import { successResponse, errorResponse } from "../utils/response.js";
 
 const router: Router = Router();
 
@@ -11,7 +12,7 @@ router.post("/", async (req: Request, res: Response) => {
     const { name, email, contactPerson, phone } = req.body;
 
     if (!name || !email) {
-      return res.status(400).json({ error: "Name and email are required" });
+      return res.status(400).json(errorResponse("Name and email are required"));
     }
 
     const [vendor] = await db
@@ -24,10 +25,10 @@ router.post("/", async (req: Request, res: Response) => {
       })
       .returning();
 
-    res.json(vendor);
+    res.json(successResponse("Vendor created successfully", vendor));
   } catch (error) {
     console.error("Error creating vendor:", error);
-    res.status(500).json({ error: "Failed to create vendor" });
+    res.status(500).json(errorResponse("Failed to create vendor", error));
   }
 });
 
@@ -35,10 +36,10 @@ router.post("/", async (req: Request, res: Response) => {
 router.get("/", async (req: Request, res: Response) => {
   try {
     const allVendors = await db.select().from(vendors);
-    res.json(allVendors);
+    res.json(successResponse("Vendors fetched successfully", allVendors));
   } catch (error) {
     console.error("Error fetching vendors:", error);
-    res.status(500).json({ error: "Failed to fetch vendors" });
+    res.status(500).json(errorResponse("Failed to fetch vendors", error));
   }
 });
 
@@ -46,7 +47,7 @@ router.get("/", async (req: Request, res: Response) => {
 router.get("/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   if (!id) {
-    return res.status(401).json({ error: "Proposal not found" });
+    return res.status(400).json(errorResponse("Vendor ID is required"));
   }
   try {
     const [vendor] = await db
@@ -55,13 +56,13 @@ router.get("/:id", async (req: Request, res: Response) => {
       .where(eq(vendors.id, parseInt(id)));
 
     if (!vendor) {
-      return res.status(404).json({ error: "Vendor not found" });
+      return res.status(404).json(errorResponse("Vendor not found"));
     }
 
-    res.json(vendor);
+    res.json(successResponse("Vendor fetched successfully", vendor));
   } catch (error) {
     console.error("Error fetching vendor:", error);
-    res.status(500).json({ error: "Failed to fetch vendor" });
+    res.status(500).json(errorResponse("Failed to fetch vendor", error));
   }
 });
 
@@ -69,7 +70,7 @@ router.get("/:id", async (req: Request, res: Response) => {
 router.put("/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   if (!id) {
-    return res.status(401).json({ error: "Proposal not found" });
+    return res.status(400).json(errorResponse("Vendor ID is required"));
   }
   try {
     const { name, email, contactPerson, phone } = req.body;
@@ -86,13 +87,13 @@ router.put("/:id", async (req: Request, res: Response) => {
       .returning();
 
     if (!updatedVendor) {
-      return res.status(404).json({ error: "Vendor not found" });
+      return res.status(404).json(errorResponse("Vendor not found"));
     }
 
-    res.json(updatedVendor);
+    res.json(successResponse("Vendor updated successfully", updatedVendor));
   } catch (error) {
     console.error("Error updating vendor:", error);
-    res.status(500).json({ error: "Failed to update vendor" });
+    res.status(500).json(errorResponse("Failed to update vendor", error));
   }
 });
 
@@ -100,14 +101,14 @@ router.put("/:id", async (req: Request, res: Response) => {
 router.delete("/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   if (!id) {
-    return res.status(401).json({ error: "Proposal not found" });
+    return res.status(400).json(errorResponse("Vendor ID is required"));
   }
   try {
     await db.delete(vendors).where(eq(vendors.id, parseInt(id)));
-    res.json({ message: "Vendor deleted successfully" });
+    res.json(successResponse("Vendor deleted successfully", null));
   } catch (error) {
     console.error("Error deleting vendor:", error);
-    res.status(500).json({ error: "Failed to delete vendor" });
+    res.status(500).json(errorResponse("Failed to delete vendor", error));
   }
 });
 

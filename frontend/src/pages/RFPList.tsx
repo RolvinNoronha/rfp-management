@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Plus, Calendar, DollarSign, Loader2 } from "lucide-react";
-import { getAllRFPs } from "../api/client";
 import type { RFP } from "../types";
 import { Button } from "../components/ui/button";
 import {
@@ -12,6 +11,7 @@ import {
   CardTitle,
 } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
+import APIClient from "@/api/client";
 
 export default function RFPList() {
   const [rfps, setRfps] = useState<RFP[]>([]);
@@ -24,7 +24,7 @@ export default function RFPList() {
 
   const loadRFPs = async () => {
     try {
-      const data = await getAllRFPs();
+      const data = await APIClient.getAllRFPs();
       setRfps(data);
     } catch (error) {
       console.error("Failed to load RFPs:", error);
@@ -48,42 +48,50 @@ export default function RFPList() {
   }
 
   return (
-    <div className="px-4">
-      <div className="flex justify-between items-center mb-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">RFPs</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+            RFPs
+          </h1>
+          <p className="text-gray-600 mt-1">
             Manage your requests for proposals
           </p>
         </div>
-        <Button onClick={() => navigate("/rfps/create")}>
+        <Button
+          onClick={() => navigate("/rfps/create")}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
+        >
           <Plus className="mr-2 h-4 w-4" />
           Create New RFP
         </Button>
       </div>
 
       {rfps.length === 0 ? (
-        <Card>
+        <Card className="bg-white shadow-sm">
           <CardContent className="flex flex-col items-center justify-center py-16">
-            <div className="rounded-full bg-muted p-4 mb-4">
-              <Plus className="h-8 w-8 text-muted-foreground" />
+            <div className="rounded-full bg-blue-50 p-4 mb-4">
+              <Plus className="h-8 w-8 text-blue-600" />
             </div>
-            <CardTitle className="mb-2">No RFPs yet</CardTitle>
-            <CardDescription className="mb-4">
+            <CardTitle className="mb-2 text-gray-900">No RFPs yet</CardTitle>
+            <CardDescription className="mb-4 text-gray-600">
               Get started by creating your first RFP
             </CardDescription>
-            <Button onClick={() => navigate("/rfps/create")}>
+            <Button
+              onClick={() => navigate("/rfps/create")}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
               <Plus className="mr-2 h-4 w-4" />
               Create RFP
             </Button>
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {rfps.map((rfp) => (
             <Card
               key={rfp.id}
-              className="cursor-pointer transition-shadow hover:shadow-md"
+              className="cursor-pointer transition-all hover:shadow-lg hover:border-blue-200 bg-white"
               onClick={() => navigate(`/rfps/${rfp.id}`)}
             >
               <CardHeader>

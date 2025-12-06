@@ -13,6 +13,7 @@ import {
   compareProposals,
 } from "../services/ai-service.js";
 import { sendRFPEmail } from "../services/email-service.js";
+import { successResponse, errorResponse } from "../utils/response.js";
 
 const router: Router = Router();
 
@@ -24,11 +25,12 @@ router.post("/create", async (req: Request, res: Response) => {
     if (!naturalLanguageInput) {
       return res
         .status(400)
-        .json({ error: "Natural language input is required" });
+        .json(errorResponse("Natural language input is required"));
     }
 
     // Parse with AI
     const parsed = await parseRFPFromNaturalLanguage(naturalLanguageInput);
+    console.log(parsed);
 
     // Create RFP
     const [rfp] = await db
@@ -47,7 +49,7 @@ router.post("/create", async (req: Request, res: Response) => {
       .returning();
 
     if (!rfp) {
-      return res.status(500).json({ error: "Failed to create RFP" });
+      return res.status(500).json(errorResponse("Failed to create RFP"));
     }
 
     // Create RFP items
@@ -68,10 +70,10 @@ router.post("/create", async (req: Request, res: Response) => {
       .from(rfpItems)
       .where(eq(rfpItems.rfpId, rfp.id));
 
-    res.json({ rfp, items });
+    res.json(successResponse("RFP created successfully", { rfp, items }));
   } catch (error) {
     console.error("Error creating RFP:", error);
-    res.status(500).json({ error: "Failed to create RFP" });
+    res.status(500).json(errorResponse("Failed to create RFP", error));
   }
 });
 
@@ -79,10 +81,10 @@ router.post("/create", async (req: Request, res: Response) => {
 router.get("/", async (req: Request, res: Response) => {
   try {
     const allRfps = await db.select().from(rfps);
-    res.json(allRfps);
+    res.json(successResponse("RFPs fetched successfully", allRfps));
   } catch (error) {
     console.error("Error fetching RFPs:", error);
-    res.status(500).json({ error: "Failed to fetch RFPs" });
+    res.status(500).json(errorResponse("Failed to fetch RFPs", error));
   }
 });
 
@@ -96,7 +98,7 @@ router.get("/:id", async (req: Request, res: Response) => {
       .where(eq(rfps.id, parseInt(id!)));
 
     if (!rfp) {
-      return res.status(404).json({ error: "RFP not found" });
+      return res.status(404).json(errorResponse("RFP not found"));
     }
 
     const items = await db
@@ -104,10 +106,10 @@ router.get("/:id", async (req: Request, res: Response) => {
       .from(rfpItems)
       .where(eq(rfpItems.rfpId, parseInt(id!)));
 
-    res.json({ rfp, items });
+    res.json(successResponse("RFP fetched successfully", { rfp, items }));
   } catch (error) {
     console.error("Error fetching RFP:", error);
-    res.status(500).json({ error: "Failed to fetch RFP" });
+    res.status(500).json(errorResponse("Failed to fetch RFP", error));
   }
 });
 
@@ -118,7 +120,9 @@ router.post("/:id/send", async (req: Request, res: Response) => {
     const { vendorIds } = req.body;
 
     if (!vendorIds || !Array.isArray(vendorIds) || vendorIds.length === 0) {
-      return res.status(400).json({ error: "Vendor IDs array is required" });
+      return res
+        .status(400)
+        .json(errorResponse("Vendor IDs array is required"));
     }
 
     // Get RFP details
@@ -127,7 +131,7 @@ router.post("/:id/send", async (req: Request, res: Response) => {
       .from(rfps)
       .where(eq(rfps.id, parseInt(id!)));
     if (!rfp) {
-      return res.status(404).json({ error: "RFP not found" });
+      return res.status(404).json(errorResponse("RFP not found"));
     }
 
     const items = await db
@@ -179,10 +183,12 @@ router.post("/:id/send", async (req: Request, res: Response) => {
       .set({ status: "sent" })
       .where(eq(rfps.id, parseInt(id!)));
 
-    res.json({ message: "RFP sent successfully to selected vendors" });
+    res.json(
+      successResponse("RFP sent successfully to selected vendors", null)
+    );
   } catch (error) {
     console.error("Error sending RFP:", error);
-    res.status(500).json({ error: "Failed to send RFP" });
+    res.status(500).json(errorResponse("Failed to send RFP", error));
   }
 });
 
@@ -200,10 +206,10 @@ router.get("/:id/proposals", async (req: Request, res: Response) => {
       .innerJoin(vendors, eq(proposals.vendorId, vendors.id))
       .where(eq(proposals.rfpId, parseInt(id!)));
 
-    res.json(rfpProposals);
+    res.json(successResponse("Proposals fetched successfully", rfpProposals));
   } catch (error) {
     console.error("Error fetching proposals:", error);
-    res.status(500).json({ error: "Failed to fetch proposals" });
+    res.status(500).json(errorResponse("Failed to fetch proposals", error));
   }
 });
 
@@ -218,7 +224,7 @@ router.get("/:id/comparison", async (req: Request, res: Response) => {
       .from(rfps)
       .where(eq(rfps.id, parseInt(id!)));
     if (!rfp) {
-      return res.status(404).json({ error: "RFP not found" });
+      return res.status(404).json(errorResponse("RFP not found"));
     }
 
     const items = await db
@@ -237,7 +243,9 @@ router.get("/:id/comparison", async (req: Request, res: Response) => {
       .where(eq(proposals.rfpId, parseInt(id!)));
 
     if (rfpProposals.length === 0) {
-      return res.status(404).json({ error: "No proposals found for this RFP" });
+      return res
+        .status(404)
+        .json(errorResponse("No proposals found for this RFP"));
     }
 
     // Get AI comparison
@@ -256,13 +264,15 @@ router.get("/:id/comparison", async (req: Request, res: Response) => {
         );
     }
 
-    res.json({
-      ...comparison,
-      proposals: rfpProposals,
-    });
+    res.json(
+      successResponse("Comparison generated successfully", {
+        ...comparison,
+        proposals: rfpProposals,
+      })
+    );
   } catch (error) {
     console.error("Error comparing proposals:", error);
-    res.status(500).json({ error: "Failed to compare proposals" });
+    res.status(500).json(errorResponse("Failed to compare proposals", error));
   }
 });
 

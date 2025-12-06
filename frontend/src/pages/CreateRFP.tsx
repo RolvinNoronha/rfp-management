@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Sparkles, ArrowLeft } from "lucide-react";
-import { createRFP } from "../api/client";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
 import {
@@ -11,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../components/ui/card";
+import APIClient from "@/api/client";
 
 export default function CreateRFP() {
   const [input, setInput] = useState("");
@@ -26,7 +26,7 @@ export default function CreateRFP() {
     setError("");
 
     try {
-      const result = await createRFP(input);
+      const result = await APIClient.createRFP(input);
       navigate(`/rfps/${result.rfp.id}`);
     } catch (err: any) {
       setError(err.response?.data?.error || "Failed to create RFP");
@@ -36,7 +36,7 @@ export default function CreateRFP() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
       <Button
         variant="ghost"
         onClick={() => navigate("/rfps")}
@@ -46,13 +46,13 @@ export default function CreateRFP() {
         Back to RFPs
       </Button>
 
-      <Card>
+      <Card className="bg-white shadow-sm">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-6 w-6" />
+          <CardTitle className="flex items-center gap-2 text-gray-900">
+            <Sparkles className="h-6 w-6 text-blue-600" />
             Create New RFP
           </CardTitle>
-          <CardDescription>
+          <CardDescription className="text-gray-600">
             Describe what you want to procure in natural language. Our AI will
             structure it into a proper RFP.
           </CardDescription>
@@ -75,7 +75,7 @@ export default function CreateRFP() {
               <Button
                 type="submit"
                 disabled={loading || !input.trim()}
-                className="flex-1"
+                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white"
               >
                 {loading ? (
                   <>
@@ -94,6 +94,7 @@ export default function CreateRFP() {
                 variant="outline"
                 onClick={() => navigate("/rfps")}
                 disabled={loading}
+                className="border-gray-300 text-gray-700 hover:bg-gray-50"
               >
                 Cancel
               </Button>

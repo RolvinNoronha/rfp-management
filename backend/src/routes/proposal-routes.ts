@@ -4,6 +4,7 @@ import { db } from "../db/index.js";
 import { proposals, rfps, rfpItems, vendors } from "../db/schema.js";
 import { eq } from "drizzle-orm";
 import { parseProposalEmail } from "../services/ai-service.js";
+import { successResponse, errorResponse } from "../utils/response.js";
 
 const router: Router = Router();
 
@@ -17,7 +18,7 @@ router.post("/webhook/email", async (req: Request, res: Response) => {
     if (!rfpIdMatch) {
       return res
         .status(400)
-        .json({ error: "Could not extract RFP ID from email subject" });
+        .json(errorResponse("Could not extract RFP ID from email subject"));
     }
 
     const rfpId = parseInt(rfpIdMatch[1]);
@@ -28,7 +29,7 @@ router.post("/webhook/email", async (req: Request, res: Response) => {
       .from(vendors)
       .where(eq(vendors.email, from));
     if (!vendor) {
-      return res.status(404).json({ error: "Vendor not found" });
+      return res.status(404).json(errorResponse("Vendor not found"));
     }
 
     // Get RFP context for AI parsing
@@ -58,10 +59,10 @@ router.post("/webhook/email", async (req: Request, res: Response) => {
       })
       .returning();
 
-    res.json({ message: "Proposal received and parsed", proposal });
+    res.json(successResponse("Proposal received and parsed", proposal));
   } catch (error) {
     console.error("Error processing proposal webhook:", error);
-    res.status(500).json({ error: "Failed to process proposal" });
+    res.status(500).json(errorResponse("Failed to process proposal", error));
   }
 });
 
@@ -73,7 +74,9 @@ router.post("/manual", async (req: Request, res: Response) => {
     if (!rfpId || !vendorId || !emailContent) {
       return res
         .status(400)
-        .json({ error: "RFP ID, vendor ID, and email content are required" });
+        .json(
+          errorResponse("RFP ID, vendor ID, and email content are required")
+        );
     }
 
     // Get RFP context for AI parsing
@@ -102,10 +105,12 @@ router.post("/manual", async (req: Request, res: Response) => {
       })
       .returning();
 
-    res.json({ message: "Proposal submitted and parsed", proposal, parsed });
+    res.json(
+      successResponse("Proposal submitted and parsed", { proposal, parsed })
+    );
   } catch (error) {
     console.error("Error submitting proposal:", error);
-    res.status(500).json({ error: "Failed to submit proposal" });
+    res.status(500).json(errorResponse("Failed to submit proposal", error));
   }
 });
 
@@ -113,7 +118,7 @@ router.post("/manual", async (req: Request, res: Response) => {
 router.get("/:id", async (req: Request, res: Response) => {
   const { id } = req.params;
   if (!id) {
-    return res.status(401).json({ error: "Proposal not found" });
+    return res.status(400).json(errorResponse("Proposal ID is required"));
   }
 
   try {
@@ -123,13 +128,13 @@ router.get("/:id", async (req: Request, res: Response) => {
       .where(eq(proposals.id, parseInt(id)));
 
     if (!proposal) {
-      return res.status(404).json({ error: "Proposal not found" });
+      return res.status(404).json(errorResponse("Proposal not found"));
     }
 
-    res.json(proposal);
+    res.json(successResponse("Proposal fetched successfully", proposal));
   } catch (error) {
     console.error("Error fetching proposal:", error);
-    res.status(500).json({ error: "Failed to fetch proposal" });
+    res.status(500).json(errorResponse("Failed to fetch proposal", error));
   }
 });
 

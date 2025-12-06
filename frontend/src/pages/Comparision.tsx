@@ -1,5 +1,39 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
+import {
+  ArrowLeft,
+  ChevronDown,
+  Loader2,
+  Plus,
+  TrendingUp,
+  DollarSign,
+  Clock,
+  FileText,
+} from "lucide-react";
+import { Button } from "../components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../components/ui/dialog";
+import { Label } from "../components/ui/label";
+import { Textarea } from "../components/ui/textarea";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "../components/ui/collapsible";
+import { Badge } from "../components/ui/badge";
 import APIClient from "../api/client";
 import type { Comparison as ComparisonType, Vendor } from "../types";
 
@@ -36,7 +70,7 @@ export default function Comparison() {
 
   const loadVendors = async () => {
     try {
-      const data = await getAllVendors();
+      const data = await APIClient.getAllVendors();
       setVendors(data);
     } catch (error) {
       console.error("Failed to load vendors:", error);
@@ -46,7 +80,7 @@ export default function Comparison() {
   const handleSubmitProposal = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await submitManualProposal({
+      await APIClient.submitManualProposal({
         rfpId: Number(id),
         vendorId: Number(proposalForm.vendorId),
         emailContent: proposalForm.emailContent,
@@ -62,278 +96,271 @@ export default function Comparison() {
   };
 
   if (loading) {
-    return <div style={{ padding: "20px" }}>Loading...</div>;
+    return (
+      <div className="flex items-center justify-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
   }
 
-  return (
-    <div style={{ padding: "20px", maxWidth: "1200px", margin: "0 auto" }}>
-      <button
-        onClick={() => navigate(`/rfps/${id}`)}
-        style={{
-          marginBottom: "20px",
-          padding: "8px 16px",
-          backgroundColor: "#6c757d",
-          color: "white",
-          border: "none",
-          borderRadius: "4px",
-          cursor: "pointer",
-        }}
-      >
-        ← Back to RFP
-      </button>
+  const getScoreColor = (score: number) => {
+    if (score >= 80) return "text-green-600";
+    if (score >= 60) return "text-yellow-600";
+    return "text-red-600";
+  };
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "20px",
-        }}
+  const getScoreBgColor = (score: number) => {
+    if (score >= 80) return "bg-green-50 border-green-200";
+    if (score >= 60) return "bg-yellow-50 border-yellow-200";
+    return "bg-red-50 border-red-200";
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <Button
+        variant="ghost"
+        onClick={() => navigate(`/rfps/${id}`)}
+        className="mb-6"
       >
-        <h1>Proposal Comparison</h1>
-        <button
-          onClick={() => setShowProposalForm(!showProposalForm)}
-          style={{
-            padding: "10px 20px",
-            backgroundColor: "#007bff",
-            color: "white",
-            border: "none",
-            borderRadius: "4px",
-            cursor: "pointer",
-          }}
+        <ArrowLeft className="mr-2 h-4 w-4" />
+        Back to RFP
+      </Button>
+
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-gray-900">
+            Proposal Comparison
+          </h1>
+          <p className="text-gray-600 mt-1">
+            AI-powered analysis of vendor proposals
+          </p>
+        </div>
+        <Button
+          onClick={() => setShowProposalForm(true)}
+          className="bg-blue-600 hover:bg-blue-700 text-white"
         >
-          {showProposalForm ? "Cancel" : "Submit Test Proposal"}
-        </button>
+          <Plus className="mr-2 h-4 w-4" />
+          Submit Test Proposal
+        </Button>
       </div>
 
-      {showProposalForm && (
-        <div
-          style={{
-            marginBottom: "30px",
-            padding: "20px",
-            border: "1px solid #ddd",
-            borderRadius: "8px",
-          }}
-        >
-          <h3>Submit Manual Proposal (For Testing)</h3>
+      <Dialog open={showProposalForm} onOpenChange={setShowProposalForm}>
+        <DialogContent className="sm:max-w-[600px]">
+          <DialogHeader>
+            <DialogTitle>Submit Manual Proposal (For Testing)</DialogTitle>
+            <DialogDescription>
+              Submit a test proposal to see how the AI analysis works.
+            </DialogDescription>
+          </DialogHeader>
           <form onSubmit={handleSubmitProposal}>
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", marginBottom: "5px" }}>
-                Vendor:
-              </label>
-              <select
-                value={proposalForm.vendorId}
-                onChange={(e) =>
-                  setProposalForm({ ...proposalForm, vendorId: e.target.value })
-                }
-                required
-                style={{
-                  width: "100%",
-                  padding: "8px",
-                  borderRadius: "4px",
-                  border: "1px solid #ddd",
-                }}
-              >
-                <option value="">Select a vendor</option>
-                {vendors.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name} ({v.email})
-                  </option>
-                ))}
-              </select>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="vendor">Vendor</Label>
+                <select
+                  id="vendor"
+                  value={proposalForm.vendorId}
+                  onChange={(e) =>
+                    setProposalForm({
+                      ...proposalForm,
+                      vendorId: e.target.value,
+                    })
+                  }
+                  required
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                >
+                  <option value="">Select a vendor</option>
+                  {vendors.map((v) => (
+                    <option key={v.id} value={v.id}>
+                      {v.name} ({v.email})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="content">Proposal Content</Label>
+                <Textarea
+                  id="content"
+                  value={proposalForm.emailContent}
+                  onChange={(e) =>
+                    setProposalForm({
+                      ...proposalForm,
+                      emailContent: e.target.value,
+                    })
+                  }
+                  required
+                  placeholder="Enter the vendor's proposal email content here..."
+                  className="min-h-[150px] max-h-[300px]"
+                />
+              </div>
             </div>
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", marginBottom: "5px" }}>
-                Proposal Content:
-              </label>
-              <textarea
-                value={proposalForm.emailContent}
-                onChange={(e) =>
-                  setProposalForm({
-                    ...proposalForm,
-                    emailContent: e.target.value,
-                  })
-                }
-                required
-                placeholder="Enter the vendor's proposal email content here..."
-                style={{
-                  width: "100%",
-                  minHeight: "150px",
-                  padding: "8px",
-                  borderRadius: "4px",
-                  border: "1px solid #ddd",
-                  fontFamily: "inherit",
-                }}
-              />
-            </div>
-            <button
-              type="submit"
-              style={{
-                padding: "10px 20px",
-                backgroundColor: "#28a745",
-                color: "white",
-                border: "none",
-                borderRadius: "4px",
-                cursor: "pointer",
-              }}
-            >
-              Submit Proposal
-            </button>
+            <DialogFooter>
+              <Button type="submit">
+                <Plus className="mr-2 h-4 w-4" />
+                Submit Proposal
+              </Button>
+            </DialogFooter>
           </form>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
 
       {!comparison ? (
-        <div
-          style={{
-            padding: "40px",
-            textAlign: "center",
-            backgroundColor: "#f8f9fa",
-            borderRadius: "8px",
-          }}
-        >
-          <h3>No proposals received yet</h3>
-          <p>Proposals will appear here once vendors respond to the RFP.</p>
-        </div>
+        <Card className="bg-white shadow-sm">
+          <CardContent className="flex flex-col items-center justify-center py-16">
+            <div className="rounded-full bg-blue-50 p-4 mb-4">
+              <FileText className="h-8 w-8 text-blue-600" />
+            </div>
+            <CardTitle className="mb-2 text-gray-900">
+              No proposals received yet
+            </CardTitle>
+            <CardDescription className="text-gray-600">
+              Proposals will appear here once vendors respond to the RFP.
+            </CardDescription>
+          </CardContent>
+        </Card>
       ) : (
         <>
-          <div
-            style={{
-              marginBottom: "30px",
-              padding: "20px",
-              backgroundColor: "#f8f9fa",
-              borderRadius: "8px",
-            }}
-          >
-            <h2>AI Analysis Summary</h2>
-            <p style={{ marginBottom: "15px" }}>{comparison.summary}</p>
-            <h3>Recommendations</h3>
-            <p>{comparison.recommendations}</p>
+          <Card className="mb-8 bg-gradient-to-br from-blue-50 via-blue-50 to-purple-50 border-blue-100 shadow-sm">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-gray-900">
+                <TrendingUp className="h-5 w-5 text-blue-600" />
+                AI Analysis Summary
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <h3 className="font-semibold mb-2 text-gray-900">Summary</h3>
+                <p className="text-gray-700">{comparison.summary}</p>
+              </div>
+              <div>
+                <h3 className="font-semibold mb-2 text-gray-900">
+                  Recommendations
+                </h3>
+                <p className="text-gray-700">{comparison.recommendations}</p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold tracking-tight mb-6 text-gray-900">
+              Vendor Scores
+            </h2>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {comparison.scores.map((score) => (
+                <Card
+                  key={score.vendorId}
+                  className={`${getScoreBgColor(score.score)} shadow-sm`}
+                >
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <CardTitle className="text-xl">
+                        {score.vendorName}
+                      </CardTitle>
+                      <Badge
+                        variant="secondary"
+                        className={`text-2xl font-bold ${getScoreColor(
+                          score.score
+                        )}`}
+                      >
+                        {score.score}/100
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-4">
+                      <div>
+                        <h4 className="font-semibold text-green-600 flex items-center gap-1 mb-2">
+                          <span className="text-lg">✓</span> Strengths
+                        </h4>
+                        <ul className="space-y-1 text-sm text-muted-foreground">
+                          {score.strengths.map((s, i) => (
+                            <li key={i} className="flex gap-2">
+                              <span>•</span>
+                              <span>{s}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div>
+                        <h4 className="font-semibold text-red-600 flex items-center gap-1 mb-2">
+                          <span className="text-lg">⚠</span> Weaknesses
+                        </h4>
+                        <ul className="space-y-1 text-sm text-muted-foreground">
+                          {score.weaknesses.map((w, i) => (
+                            <li key={i} className="flex gap-2">
+                              <span>•</span>
+                              <span>{w}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
 
-          <h2>Vendor Scores</h2>
-          <div style={{ display: "grid", gap: "15px", marginBottom: "30px" }}>
-            {comparison.scores.map((score) => (
-              <div
-                key={score.vendorId}
-                style={{
-                  padding: "20px",
-                  border: "2px solid #ddd",
-                  borderRadius: "8px",
-                  backgroundColor:
-                    score.score >= 80
-                      ? "#d4edda"
-                      : score.score >= 60
-                      ? "#fff3cd"
-                      : "#f8d7da",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    marginBottom: "15px",
-                  }}
-                >
-                  <h3 style={{ margin: 0 }}>{score.vendorName}</h3>
-                  <span
-                    style={{
-                      fontSize: "24px",
-                      fontWeight: "bold",
-                      color:
-                        score.score >= 80
-                          ? "#155724"
-                          : score.score >= 60
-                          ? "#856404"
-                          : "#721c24",
-                    }}
-                  >
-                    {score.score}/100
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "15px",
-                  }}
-                >
-                  <div>
-                    <strong style={{ color: "#28a745" }}>Strengths:</strong>
-                    <ul style={{ marginTop: "5px" }}>
-                      {score.strengths.map((s, i) => (
-                        <li key={i}>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <strong style={{ color: "#dc3545" }}>Weaknesses:</strong>
-                    <ul style={{ marginTop: "5px" }}>
-                      {score.weaknesses.map((w, i) => (
-                        <li key={i}>{w}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <h2>Detailed Proposals</h2>
-          <div style={{ display: "grid", gap: "15px" }}>
-            {comparison.proposals.map(({ proposal, vendor }) => (
-              <div
-                key={proposal.id}
-                style={{
-                  padding: "20px",
-                  border: "1px solid #ddd",
-                  borderRadius: "8px",
-                }}
-              >
-                <h3>{vendor.name}</h3>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
-                    gap: "10px",
-                    marginBottom: "15px",
-                  }}
-                >
-                  <div>
-                    <strong>Total Price:</strong>{" "}
-                    {proposal.totalPrice
-                      ? `$${proposal.totalPrice}`
-                      : "Not specified"}
-                  </div>
-                  <div>
-                    <strong>Delivery Time:</strong>{" "}
-                    {proposal.deliveryTime || "Not specified"}
-                  </div>
-                </div>
-                <div style={{ marginBottom: "10px" }}>
-                  <strong>Terms:</strong>
-                  <p>{proposal.terms || "Not specified"}</p>
-                </div>
-                <details>
-                  <summary style={{ cursor: "pointer", color: "#007bff" }}>
-                    View Original Email
-                  </summary>
-                  <pre
-                    style={{
-                      marginTop: "10px",
-                      padding: "10px",
-                      backgroundColor: "#f8f9fa",
-                      borderRadius: "4px",
-                      whiteSpace: "pre-wrap",
-                      wordWrap: "break-word",
-                    }}
-                  >
-                    {proposal.emailContent}
-                  </pre>
-                </details>
-              </div>
-            ))}
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight mb-6 text-gray-900">
+              Detailed Proposals
+            </h2>
+            <div className="grid gap-4">
+              {comparison.proposals.map(({ proposal, vendor }) => (
+                <Card key={proposal.id} className="bg-white shadow-sm">
+                  <CardHeader>
+                    <CardTitle className="text-xl">{vendor.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-4 md:grid-cols-2 mb-4">
+                      <div className="flex items-center gap-2">
+                        <DollarSign className="h-4 w-4 text-muted-foreground" />
+                        <div>
+                          <div className="text-sm font-medium">Total Price</div>
+                          <div className="text-lg font-bold">
+                            {proposal.totalPrice
+                              ? `$${proposal.totalPrice}`
+                              : "Not specified"}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                        <div>
+                          <div className="text-sm font-medium">
+                            Delivery Time
+                          </div>
+                          <div className="text-lg font-bold">
+                            {proposal.deliveryTime || "Not specified"}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mb-4">
+                      <div className="text-sm font-medium mb-1">Terms</div>
+                      <p className="text-sm text-muted-foreground">
+                        {proposal.terms || "Not specified"}
+                      </p>
+                    </div>
+                    <Collapsible>
+                      <CollapsibleTrigger asChild>
+                        <Button
+                          variant="outline"
+                          className="w-full border-gray-300 text-gray-700 hover:bg-gray-50"
+                        >
+                          <ChevronDown className="mr-2 h-4 w-4" />
+                          View Original Email
+                        </Button>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="mt-4">
+                        <pre className="p-4 bg-muted rounded-lg text-sm whitespace-pre-wrap break-words">
+                          {proposal.emailContent}
+                        </pre>
+                      </CollapsibleContent>
+                    </Collapsible>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </div>
         </>
       )}
